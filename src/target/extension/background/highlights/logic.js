@@ -106,15 +106,19 @@ export async function addSelection(tab) {
 export async function hasSelection(tab) {
     if (!isEnabledPage(tab)) return false
 
-    const [res] = await browser.scripting.executeScript({
-        target: { tabId: tab.id },
-        func: function() {
-            const s = window.getSelection()
-            return s && s.rangeCount>0 && !s.isCollapsed && s.toString().trim().length>0
-        },
-        injectImmediately: true
-    })
-    return res?.result ? true : false
+    try {
+        const [res] = await browser.scripting.executeScript({
+            target: { tabId: tab.id },
+            func: function() {
+                const s = window.getSelection()
+                return s && s.rangeCount>0 && !s.isCollapsed && s.toString().trim().length>0
+            },
+            injectImmediately: true
+        })
+        return res?.result ? true : false
+    } catch(e) {
+        return false
+    }
 }
 
 export async function havePermission() {

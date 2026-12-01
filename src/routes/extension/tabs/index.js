@@ -8,6 +8,7 @@ import useTabs, { preload } from './useTabs'
 import useSubmit from './useSubmit'
 import Header from './header'
 import List from './list'
+import Permission from './permission'
 import Collection from './collection'
 import Tags from './tags'
 import Close from './close'
@@ -17,7 +18,7 @@ export { preload }
 
 export default function ExtensionTabsScreen() {
     const params = useParams()
-    const [tabs, setTabs] = useTabs()
+    const { tabs, setTabs, granted, requestPermission } = useTabs()
     const [collectionId, setCollectionId] = useState(params.collectionId)
     const [tags, setTags] = useState(()=>[numericDate(new Date())])
     const [close, setClose] = useState(true)
@@ -29,9 +30,13 @@ export default function ExtensionTabsScreen() {
             
             <form onSubmit={onSubmit}>
                 <Layout type='grid'>
-                    <List 
-                        tabs={tabs}
-                        setTabs={setTabs} />
+                    {granted ? (
+                        <List
+                            tabs={tabs}
+                            setTabs={setTabs} />
+                    ) : (
+                        <Permission onRequestClick={requestPermission} />
+                    )}
 
                     {tabs.length>0 && (<>
                         <Collection

@@ -37,7 +37,8 @@ async function onCommand(command, tab) {
             })
 
         case 'execute_side_panel': {
-            const { windowId } = tab
+            //no tab for global shortcuts and in Dia; an await before open() drops the user gesture
+            const windowId = tab?.windowId ?? browser.windows.WINDOW_ID_CURRENT
             await browser.sidePanel.open({ windowId })
             //hack to toggle sidepanel
             try { await browser.runtime.sendMessage('closeSidePanel') } catch {}
