@@ -109,7 +109,7 @@ function* loginWithPassword({email, password, onSuccess, onFail}) {
 			return
 		}
 
-		yield put({type: USER_REFRESH_REQ, way: 'login', onSuccess});
+		yield put({type: USER_REFRESH_REQ, way: 'login', onSuccess, onFail});
 	} catch (error) {
 		yield put({type: USER_LOAD_ERROR, error, way: 'login', onFail});
 	}
@@ -129,7 +129,7 @@ function* registerWithPassword({name, email, password, onSuccess, onFail}) {
 		yield call(Api.post, 'auth/email/signup', {name, email:email||'0', password, recaptcha});
 		yield call(Api.post, 'auth/email/login', {email, password});
 
-		yield put({type: USER_REFRESH_REQ, way: 'register', onSuccess});
+		yield put({type: USER_REFRESH_REQ, way: 'register', onSuccess, onFail});
 	} catch (error) {
 		yield put({type: USER_LOAD_ERROR, error, way: 'register', onFail});
 	}
@@ -147,7 +147,7 @@ function* loginNative({params, onSuccess, onFail}) {
 		if (!auth)
 			throw new ApiError(etc)
 
-		yield put({type: USER_REFRESH_REQ, way: 'native', onSuccess});
+		yield put({type: USER_REFRESH_REQ, way: 'native', onSuccess, onFail});
 	} catch (error) {
 		yield put({type: USER_LOAD_ERROR, error, way: 'native', onFail});
 	}
@@ -159,7 +159,7 @@ function* loginJWT({token, onSuccess, onFail}) {
 		if (!result)
 			throw new ApiError(etc)
 
-		yield put({type: USER_REFRESH_REQ, way: 'jwt', onSuccess});
+		yield put({type: USER_REFRESH_REQ, way: 'jwt', onSuccess, onFail});
 	} catch (error) {
 		yield put({type: USER_LOAD_ERROR, error, way: 'jwt', onFail});
 	}
@@ -171,7 +171,7 @@ function* loginTFA({ token, code, onSuccess, onFail }) {
 		if (!result)
 			throw new ApiError(etc)
 
-		yield put({type: USER_REFRESH_REQ, way: 'tfa', onSuccess});
+		yield put({type: USER_REFRESH_REQ, way: 'tfa', onSuccess, onFail});
 	} catch (error) {
 		yield put({type: USER_LOAD_ERROR, error, way: 'tfa', onFail});
 	}

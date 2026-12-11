@@ -3,10 +3,13 @@
 //everything in the ssr html (meta tags, json-ld) can describe a previous page if the url
 //changed after the document was loaded (spa navigation).
 //history.state can't detect this: navigation api and pushState(null) leave it empty (hi reddit!)
+//query is part of the page identity: youtube videos differ only by ?v=
 function softNavigated() {
     try{
         const doc = performance.getEntriesByType('navigation')[0]
-        return doc ? !samePath(new URL(doc.name).pathname) : false
+        if (!doc) return false
+        const { pathname, search } = new URL(doc.name)
+        return !samePath(pathname) || search != location.search
     } catch(e) {
         return false
     }
