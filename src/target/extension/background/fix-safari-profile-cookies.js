@@ -117,10 +117,6 @@ function ping() {
     updateRules().catch(console.error)
 }
 
-function onCookieChanged({ cookie }) {
-    if (cookie?.domain?.includes(APEX)) ping()
-}
-
 //fix cookies in non default Safari profiles (they are broken)
 export default async function() {
     if (!browser.cookies || !browser.declarativeNetRequest) return
@@ -134,9 +130,9 @@ export default async function() {
         event?.addListener(refresh)
     }
 
-    browser.cookies?.onChanged?.removeListener(onCookieChanged)
-    browser.cookies?.onChanged?.addListener(onCookieChanged)
-
-    browser.runtime.onMessage.removeListener(ping)
-    browser.runtime.onMessage.addListener(ping)
+    //Safari calls cookies.onChanged listeners without changeInfo, so no filtering by domain
+    for (const event of [browser.cookies.onChanged, browser.runtime.onMessage]) {
+        event?.removeListener(ping)
+        event?.addListener(ping)
+    }
 }
