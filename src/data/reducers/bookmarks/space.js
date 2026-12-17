@@ -55,6 +55,7 @@ export default function(state, action) {switch (action.type) {
 		if (!space){
 			let space = blankSpace
 				.setIn(['status', 'main'], 'loading')
+				.set('query', { ...blankSpace.query, ...query, page: 0 })
 
 			return state.setIn(['spaces', spaceId], space)
 		}
@@ -72,6 +73,7 @@ export default function(state, action) {switch (action.type) {
 				.set('lastAction', '')
 				.set('version', '')
 				.set('count', 0)
+				.set('query', { ...space.query, ...query, page: 0 })
 
 			return state.setIn(['spaces', spaceId], space)
 		}
@@ -82,6 +84,12 @@ export default function(state, action) {switch (action.type) {
 	case SPACE_LOAD_REQ:{
 		const { spaceId, query, lastAction, version } = action
 		const oldSpace = state.spaces[spaceId]
+
+		//query changed while waiting for lastAction, page is always reset here
+		if (oldSpace && !queryIsEqual(oldSpace.query, _.omit(query, 'page'))){
+			action.ignore = true
+			return state
+		}
 
 		//ignore when nothing changed (including data, query)
 		if (oldSpace && 
@@ -117,7 +125,7 @@ export default function(state, action) {switch (action.type) {
 
 		//results from other request, ignore
 		if (!space || 
-			(space.ids.length && !queryIsEqual(space.query, query)))
+			!queryIsEqual(space.query, query))
 			return state
 
 		const { ids, highlight, elements, meta } = normalizeBookmarks(items)
@@ -151,14 +159,23 @@ export default function(state, action) {switch (action.type) {
 		if (!queryIsEqual(space.query, query))
 			return state
 
+		//timeout and rate limit are temporary, other client errors are not
+		const notFound = error?.status >= 400 && error.status < 500 && ![408, 429].includes(error.status)
+
+		//otherwise next load is ignored as "nothing changed"
 		space = space
-			.set('ids', [])
-			.set('highlight', {})
-			.set('count', 0)
-			.setIn(
-				['status', 'main'], 
-				error && error.status >= 400 && error.status < 500 ? 'notFound' : 'error'
-			)
+			.set('lastAction', '')
+			.set('version', '')
+
+		//keep loaded bookmarks when refresh failed
+		if (!notFound && space.ids.length)
+			space = space.setIn(['status', 'main'], 'loaded')
+		else
+			space = space
+				.set('ids', [])
+				.set('highlight', {})
+				.set('count', 0)
+				.setIn(['status', 'main'], notFound ? 'notFound' : 'error')
 
 		return state.setIn(['spaces', action.spaceId], space)
 	}
