@@ -2,10 +2,27 @@ import React, { useEffect } from 'react'
 import { useSelector, useDispatch } from 'react-redux'
 import { userStatus } from '~data/selectors/user'
 import { refresh } from '~data/actions/user'
-import isURL from 'validator/es/lib/isURL'
 import sessionStorage from '~modules/sessionStorage'
 
 import { Outlet, Navigate, useSearchParams } from 'react-router-dom'
+
+function isInternal(url) {
+    return url.protocol == location.protocol && url.host == location.host
+}
+
+function isRaindrop(url) {
+    return /^https?:$/.test(url.protocol) && /(^|\.)raindrop\.io$/.test(url.hostname)
+}
+
+function parseRedirect(raw) {
+    if (!raw) return
+
+    let url
+    try { url = new URL(raw, location.href) } catch(e) { return }
+
+    if (isInternal(url) || isRaindrop(url))
+        return url
+}
 
 export default function AccountRedirect() {
     const dispatch = useDispatch()
@@ -13,42 +30,26 @@ export default function AccountRedirect() {
     const [search] = useSearchParams()
     const authorized = useSelector(state=>userStatus(state).authorized)
 
-    //refresh user state
     useEffect(()=>{
         dispatch(refresh())
     }, [])
 
-    //save redirect link when is specified
-    if (search) {
-        const { redirect } = Object.fromEntries(new URLSearchParams(search))||{}
+    const requested = parseRedirect(search.get('redirect'))
+    if (requested)
+        sessionStorage.setItem('redirect', requested.href)
 
-        if (redirect && 
-            isURL(redirect, {
-                require_host: false, 
-                host_whitelist: ['raindrop.io', /\.raindrop\.io$/]
-            })
-        )
-            sessionStorage.setItem('redirect', new URL(redirect, location.href).toString())
-    }
-
-    //redirect when authorized
     if (authorized == 'yes'){
-        //use redirect link saved previously
-        const redirect = sessionStorage.getItem('redirect')
-        if (typeof redirect == 'string'){
-            sessionStorage.removeItem('redirect')
+        const redirect = parseRedirect(sessionStorage.getItem('redirect'))
+        sessionStorage.removeItem('redirect')
 
-            //redirect inside of an app
-            if (redirect.toLowerCase().startsWith(window.location.origin.toLowerCase()))
-                return <Navigate to={redirect.replace(new RegExp(window.location.origin, 'i'), '')} replace />
+        if (!redirect)
+            return <Navigate to='/' replace />
 
-            //redirect outside
-            location.href = redirect
-            return null
-        }
+        if (isInternal(redirect))
+            return <Navigate to={redirect.pathname + redirect.search + redirect.hash} replace />
 
-        //default redirect to homepage
-        return <Navigate to='/' replace />
+        location.href = redirect.href
+        return null
     }
 
     return (

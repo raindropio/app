@@ -1,6 +1,6 @@
 {
 	"name": "app",
-	"version": "5.8.10",
+	"version": "5.8.11",
 	"description": "All-in-one bookmark manager",
 	"author": "Rustem Mussabekov",
 	"license": "MIT",
@@ -48,7 +48,7 @@
 		"react-window": "^1.8.5",
 		"recaptcha-v3": "^1.11.3",
 		"sortablejs": "^1.12.0",
-		"validator": "^13.7.0",
+		"validator": "^13.15.35",
 		"webextension-polyfill": "^0.8.0"
 	},
 	"optionalDependencies": {
